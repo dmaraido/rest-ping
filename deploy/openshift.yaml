@@ -1,0 +1,72 @@
+# rest-ping deployment for OpenShift (as tested on sharedocp420, 2026-12-03)
+#
+# Apply with:
+#   oc apply -f openshift.yaml
+#
+# Notes:
+# - Image is the public Quay ref. If cluster-external DNS is broken (lab issue
+#   seen 2026-12-03), pull fails; workaround was pushing the same image to the
+#   integrated registry and using:
+#     image: image-registry.openshift-image-registry.svc:5000/rest-ping/rest-ping:2.0
+# - Plain HTTP is disabled by the edge route. To redirect http->https instead, add
+#   insecureEdgeTerminationPolicy: Redirect under spec.tls.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rest-ping
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest-ping
+  namespace: rest-ping
+  labels:
+    app: rest-ping
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rest-ping
+  template:
+    metadata:
+      labels:
+        app: rest-ping
+    spec:
+      containers:
+      - name: rest-ping
+        image: quay.io/rhn-support-dmaraido/rest-ping:2.0
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: 8080
+          initialDelaySeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest-ping
+  namespace: rest-ping
+spec:
+  selector:
+    app: rest-ping
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: rest-ping
+  namespace: rest-ping
+spec:
+  to:
+    kind: Service
+    name: rest-ping
+  port:
+    targetPort: http
+  tls:
+    termination: edge
