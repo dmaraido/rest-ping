@@ -4,10 +4,6 @@
 #   oc apply -f openshift.yaml
 #
 # Notes:
-# - Image is the public Quay ref. If cluster-external DNS is broken (lab issue
-#   seen 2026-12-03), pull fails; workaround was pushing the same image to the
-#   integrated registry and using:
-#     image: image-registry.openshift-image-registry.svc:5000/rest-ping/rest-ping:2.0
 # - Plain HTTP is disabled by the edge route. To redirect http->https instead, add
 #   insecureEdgeTerminationPolicy: Redirect under spec.tls.
 ---
